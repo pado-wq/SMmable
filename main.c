@@ -111,14 +111,14 @@ void printPlayerStatus(void)
     for (i=0;i<player_nr;i++)
     {
         boardPtr = smmdb_getData(LISTNO_NODE, cur_player[i].position);
-        printf("%s at %i.%s(%s), credit %i, energy %i%s\n",
+        printf("%s at %i.%s(%s), experiment: %s, credit %i, energy %i\n",
                cur_player[i].name,
                cur_player[i].position,
                smmObj_getObjectName(boardPtr),
                smmObj_getTypeName(smmObj_getObjectType(boardPtr)),
+               cur_player[i].flag_experiment ? "yes" : "no",
                cur_player[i].accumCredit,
-               cur_player[i].energy,
-               cur_player[i].flag_experiment ? " [in experiment]" : "");
+               cur_player[i].energy);
     }
     printf("===================================================================\n");
 }
@@ -193,7 +193,7 @@ smmObjGrade_e takeLecture(int player, char *lectureName, int credit)
     gradePtr = smmObj_genObject(lectureName, smmObjType_grade, SMMNODE_TYPE_LECTURE, credit, 0, grade);
     if (gradePtr == NULL)
     {
-        printf("[ERROR] failed to generate grade object!\n");
+        printf("[ERROR] failed to generate grade object (memory allocation failed)!\n");
         return grade;
     }
     smmdb_addTail(LISTNO_OFFSET_GRADE + player, gradePtr);
@@ -232,7 +232,7 @@ static int findNodeOfType(int type)
 
 
 //action code when a player stays at a node
-void actionNode(int player)
+void actionNode(int player, int die_result)
 {
     void* boardPtr = smmdb_getData(LISTNO_NODE, cur_player[player].position);
     int type = smmObj_getObjectType(boardPtr);
@@ -292,7 +292,7 @@ void actionNode(int player)
         case SMMNODE_TYPE_LABORATORY:
             if (cur_player[player].flag_experiment == 1)
             {
-                dieResult = rand()%MAX_DIE + 1;
+                dieResult = die_result;    //이번 턴에 굴린 주사위로 실험
                 cur_player[player].energy -= energy;
                 printf(" -> Experiment time! %s rolled %i (success threshold : %i), energy -%i (remained : %i)\n",
                        cur_player[player].name, dieResult, cur_player[player].expThreshold,
@@ -389,10 +389,17 @@ void freeAll(void)
     int i;
 
     //리스트에 저장된 노드와 객체를 모두 반납 (deleteData 내부에서 obj도 free됨)
-    for (i=0;i<LISTNO_OFFSET_GRADE + player_nr;i++)
+    //제공된 smm_database.c를 그대로 쓰기 위해 맨 뒤 노드부터 지우고,
+    //지우기 전에 getData(0)으로 탐색 시작점을 유효한 첫 노드로 맞춰줌
+    int listCnt = LISTNO_OFFSET_GRADE + ((cur_player != NULL) ? player_nr : 0);
+
+    for (i=0;i<listCnt;i++)
     {
         while (smmdb_len(i) > 0)
-            smmdb_deleteData(i, 0);
+        {
+            smmdb_getData(i, 0);
+            smmdb_deleteData(i, smmdb_len(i)-1);
+        }
     }
 
     free(cur_player);
@@ -540,8 +547,8 @@ int main(int argc, const char * argv[]) {
 
         if (cur_player[turn].flag_experiment == 1)
         {
-            //실험 중에는 이동하지 않고 실험실에서 다시 실험
-            printf(" => %s is in experiment. stays in the lab.\n", cur_player[turn].name);
+            //실험 중에는 이동하지 않고 실험실에서 주사위로 실험
+            printf(" => die result : %i (%s is in experiment, stays in the lab)\n", die_result, cur_player[turn].name);
         }
         else
         {
@@ -552,7 +559,7 @@ int main(int argc, const char * argv[]) {
 
         //4-4. take action at the destination node of the board
         if (cur_player[turn].flag_graduate == 0)
-            actionNode(turn);
+            actionNode(turn, die_result);
 
         //4-5. next turn
         if (cur_player[turn].flag_graduate == 0)

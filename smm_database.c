@@ -1,3 +1,10 @@
+//
+//  smm_database.c
+//  Sookmyung Marble
+//  Database platform code for storing marble board elements
+//  Created by Juyeop Kim on 2023/11/05.
+//
+
 #include "smm_common.h"
 #include "smm_database.h"
 
@@ -157,17 +164,12 @@ int smmdb_deleteData(int list_nr, int index)
     {
         ndPrevPtr->next = delNdPtr->next;
     }
-    else
-    {
-        list_database[list_nr] = delNdPtr->next; //head node deleted
-    }
     ndNextPtr = delNdPtr->next;
     if (ndNextPtr != NULL)
     {
         ndNextPtr->prev = delNdPtr->prev;
     }
     
-    listPtr[list_nr] = NULL; //do not keep pointer to the deleted node
     free(delNdPtr->obj);
     free(delNdPtr);
     

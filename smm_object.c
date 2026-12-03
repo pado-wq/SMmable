@@ -48,10 +48,7 @@ void* smmObj_genObject(char* name, smmObjType_e objType, int type, int credit, i
 
     ptr = (smmObject_t*)malloc(sizeof(smmObject_t));
     if (ptr == NULL)
-    {
-        printf("[ERROR] smmObj_genObject() : failed to allocate memory!\n");
-        return NULL;
-    }
+        return NULL;    //에러 출력은 main.c에서 처리 (표준 입출력은 main.c에서만 사용)
 
     strcpy(ptr->name, name);
     ptr->objType = objType;
