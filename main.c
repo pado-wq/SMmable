@@ -50,6 +50,17 @@ static void clearInputBuffer(void)
     while ((c = getchar()) != '\n' && c != EOF);
 }
 
+//입력 스트림이 끝나면(EOF, 예: Ctrl+Z) 무한 반복하지 않도록 메모리 반납 후 종료
+static void checkInputEnd(void)
+{
+    if (feof(stdin))
+    {
+        printf("\n[ERROR] input stream is closed. the game is terminated.\n");
+        freeAll();
+        exit(0);
+    }
+}
+
 
 int isGraduated(void)
 {
@@ -77,7 +88,8 @@ void generatePlayers(int n, int initEnergy)
     for (i=0;i<n;i++)
     {
         printf("Input player %i's name: ", i);
-        scanf("%s", cur_player[i].name);
+        if (scanf("%s", cur_player[i].name) != 1)
+            checkInputEnd();
         clearInputBuffer();
 
         cur_player[i].position = 0;
@@ -195,6 +207,7 @@ int rolldie(int player)
     char c;
     printf(" Press any key to roll a die (press g to see grade): ");
     c = getchar();
+    checkInputEnd();
     if (c != '\n')
         clearInputBuffer();
 
@@ -250,6 +263,7 @@ void actionNode(int player)
                            name, credit, energy);
                     if (scanf("%d", &choice) != 1)
                         choice = -1;
+                    checkInputEnd();
                     clearInputBuffer();
                 } while (choice != 0 && choice != 1);
 
@@ -503,6 +517,7 @@ int main(int argc, const char * argv[]) {
         printf("\n\ninput player no. (1 ~ %i) : ", MAX_PLAYER);
         if (scanf("%d", &player_nr) != 1)
             player_nr = 0;
+        checkInputEnd();
         clearInputBuffer();
     }
     while (player_nr < 1 || player_nr > MAX_PLAYER);
